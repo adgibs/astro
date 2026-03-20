@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AstroCompanion - Astronomy Forecast</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0F172A;
+            color: #FFFFFF;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 12px;
+            line-height: 1.4;
+            min-height: 100vh;
+            padding: 12px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .header-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .header-location {
+            font-size: 11px;
+            color: #94A3B8;
+            font-weight: 500;
+        }
+
+        /* Location Search Bar */
+        .location-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .location-search-container {
+            flex: 1;
+            position: relative;
+            min-width: 200px;
+        }
+
+        .location-search-input {
+            width: 100%;
+            padding: 8px 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 6px;
+            color: #FFFFFF;
+            font-size: 11px;
+        }
+
+        .location-search-input::placeholder {
+            color: #64748B;
+        }
+
+        .location-search-input:focus {
+            outline: none;
+            border-color: #06B6D4;
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .location-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: rgba(30, 41, 59, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 6px;
+            margin-top: 4px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+        }
+
+        .location-dropdown.open {
+            display: block;
+        }
+
+        .location-option {
+            padding: 8px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            font-size: 10px;
+            color: #CBD5E1;
+        }
+
+        .location-option:hover {
+            background: rgba(6, 182, 212, 0.2);
+            color: #FFFFFF;
+        }
+
+        .location-option-country {
+            font-size: 9px;
+            color: #64748B;
+            margin-top: 2px;
+        }
+
+        .location-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-search, .btn-gps {
+            padding: 8px 12px;
+            background: rgba(6, 182, 212, 0.2);
+            border: 1px solid rgba(6, 182, 212, 0.4);
+            border-radius: 6px;
+            color: #06B6D4;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-search:hover, .btn-gps:hover {
+            background: rgba(6, 182, 212, 0.3);
+            border-color: rgba(6, 182, 212, 0.6);
+        }
+
+        .btn-gps {
+            padding: 8px 10px;
+        }
+
+        /* Main Grid Layout */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 900px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Card Styles */
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 12px;
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #E2E8F0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Tonight Summary */
+        .tonight-summary {
+            grid-column: span 1;
+        }
+
+        .summary-content {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .score-ring {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+            flex-shrink: 0;
+            cursor: pointer;
+            border: 2px solid currentColor;
+            transition: transform 0.2s;
+        }
+
+        .score-ring:hover {
+            transform: scale(1.05);
+        }
+
+        .summary-text {
+            flex: 1;
+        }
+
+        .summary-rating {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            font-size: 9px;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-label {
+            color: #64748B;
+            margin-bottom: 2px;
+        }
+
+        .stat-value {
+            color: #E2E8F0;
+            font-weight: 600;
+        }
+
+        .dark-window {
+            font-size: 10px;
+            color: #94A3B8;
+            margin-top: 6px;
+            padding: 6px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+        }
+
+        /* Moon Card */
+        .moon-card {
+            grid-column: span 1;
+        }
+
+        .moon-content {
+            display: flex;
+            gap: 12px;
+        }
+
+        .moon-phase {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            position: relative;
+            flex-shrink: 0;
+            background: #1e293b;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .moon-info {
+            flex: 1;
+            font-size: 10px;
+        }
+
+        .moon-phase-name {
+            font-weight: 600;
+            color: #E2E8F0;
+            margin-bottom: 4px;
+        }
+
+        .moon-detail {
+            display: flex;
+            justify-content: space-between;
+            padding: 2px 0;
+            color: #94A3B8;
+        }
+
+        .moon-detail-value {
+            color: #CBD5E1;
+            font-weight: 500;
+        }
+
+        /* Score Breakdown Panel */
+        .score-breakdown {
+            grid-column: span 1;
+            display: none;
+        }
+
+        .score-breakdown.open {
+            display: block;
+        }
+
+        .breakdown-item {
+            margin-bottom: 8px;
+        }
+
+        .breakdown-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            margin-bottom: 3px;
+            color: #CBD5E1;
+        }
+
+        .breakdown-label-name {
+            font-weight: 500;
+        }
+
+        .breakdown-label-score {
+            color: #94A3B8;
+        }
+
+        .breakdown-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .breakdown-bar-fill {
+            height: 100%;
+            background: #06B6D4;
+            width: 100%;
+            border-radius: 3px;
+        }
+
+        .breakdown-warnings {
+            margin-top: 10px;
+            padding: 8px;
+            background: rgba(239, 68, 68, 0.1);
+            border-radius: 6px;
+            font-size: 9px;
+            color: #FCA5A5;
+        }
+
+        /* Dark Window Timeline */
+        .dark-window-timeline {
+            grid-column: span 1;
+        }
+
+        .timeline-bar {
+            position: relative;
+            height: 40px;
+            background: linear-gradient(to right,
+                rgba(100, 116, 139, 0.3) 0%,
+                rgba(15, 23, 42, 0.8) 15%,
+                rgba(15, 23, 42, 1) 25%,
+                rgba(15, 23, 42, 1) 75%,
+                rgba(15, 23, 42, 0.8) 85%,
+                rgba(100, 116, 139, 0.3) 100%);
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 8px;
+        }
+
+        .timeline-markers {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 10px;
+        }
+
+        .timeline-marker {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 8px;
+            color: #94A3B8;
+            text-align: center;
+        }
+
+        .timeline-marker-dot {
+            width: 4px;
+            height: 4px;
+            background: #06B6D4;
+            border-radius: 50%;
+            margin-bottom: 2px;
+        }
+
+        .timeline-key-times {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            font-size: 9px;
+        }
+
+        .timeline-time-item {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 4px;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .timeline-time-label {
+            color: #64748B;
+            margin-bottom: 2px;
+        }
+
+        .timeline-time-value {
+            color: #E2E8F0;
+            font-weight: 500;
+        }
+
+        /* 7-Night Outlook */
+        .seven-night-outlook {
+            grid-column: span 3;
+        }
+
+        @media (max-width: 900px) {
+            .seven-night-outlook {
+                grid-column: span 1;
+            }
+        }
+
+        .outlook-bar {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .outlook-pill {
+            flex: 1;
+            padding: 8px;
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 10px;
+            font-weight: 600;
+            border: 1px solid transparent;
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        .outlook-pill:hover {
+            transform: scale(1.02);
+        }
+
+        .outlook-day {
+            display: block;
+            font-size: 9px;
+            color: inherit;
+            margin-bottom: 2px;
+        }
+
+        .outlook-score {
+            display: block;
+            font-size: 13px;
+        }
+
+        .outlook-best {
+            position: absolute;
+            top: -6px;
+            right: 4px;
+            font-size: 12px;
+        }
+
+        /* Weekly Hour Grid */
+        .weekly-hour-grid {
+            grid-column: span 3;
+            overflow-x: auto;
+        }
+
+        @media (max-width: 900px) {
+            .weekly-hour-grid {
+                grid-column: span 1;
+            }
+        }
+
+        .grid-container {
+            min-width: 100%;
+            display: inline-block;
+        }
+
+        .grid-header {
+            display: flex;
+            font-size: 9px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .grid-row-label {
+            width: 40px;
+            flex-shrink: 0;
+            padding: 4px 4px;
+            color: #64748B;
+        }
+
+        .grid-cells {
+            display: flex;
+            gap: 1px;
+        }
+
+        .grid-cell {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 8px;
+            font-weight: 500;
+            transition: all 0.15s;
+            position: relative;
+        }
+
+        .grid-cell:hover {
+            transform: scale(1.1);
+            z-index: 10;
+        }
+
+        .grid-legend {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+            font-size: 9px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .legend-box {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+
+        /* Tonight's Hourly Heatmap */
+        .tonight-hourly {
+            grid-column: span 3;
+            overflow-x: auto;
+        }
+
+        @media (max-width: 900px) {
+            .tonight-hourly {
+                grid-column: span 1;
+            }
+        }
+
+        .hourly-grid {
+            min-width: 100%;
+            display: inline-block;
+        }
+
+        .hourly-header {
+            display: flex;
+            font-size: 9px;
+            font-weight: 600;
+            margin-bottom: 2px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 4px;
+        }
+
+        .hourly-metric {
+            width: 70px;
+            flex-shrink: 0;
+            padding: 4px;
+            color: #64748B;
+        }
+
+        .hourly-row {
+            display: flex;
+            margin-bottom: 1px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .hourly-label {
+            width: 70px;
+            flex-shrink: 0;
+            padding: 4px;
+            font-size: 9px;
+            color: #64748B;
+            font-weight: 500;
+        }
+
+        .hourly-cell {
+            width: 40px;
+            height: 24px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 3px;
+            margin-right: 2px;
+            font-size: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .hourly-cell-best {
+            border: 1px solid #06B6D4;
+        }
+
+        .hourly-summary {
+            display: flex;
+            margin-top: 4px;
+            padding-top: 4px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 9px;
+            color: #94A3B8;
+        }
+
+        .summary-label {
+            width: 70px;
+            flex-shrink: 0;
+            font-weight: 500;
+        }
+
+        /* Top Targets Card */
+        .top-targets {
+            grid-column: span 3;
+        }
+
+        @media (max-width: 900px) {
+            .top-targets {
+                grid-column: span 1;
+            }
+        }
+
+        .targets-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .target-item {
+            display: grid;
+            grid-template-columns: auto 1fr auto auto auto;
+            gap: 10px;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+            align-items: center;
+            font-size: 10px;
+        }
+
+        .target-catalog {
+            font-weight: 600;
+            color: #06B6D4;
+            min-width: 40px;
+        }
+
+        .target-name {
+            color: #E2E8F0;
+            font-weight: 500;
+        }
+
+        .target-const {
+            color: #94A3B8;
+            font-size: 9px;
+        }
+
+        .target-alt {
+            font-weight: 600;
+            text-align: right;
+            min-width: 30px;
+        }
+
+        .target-mag {
+            color: #94A3B8;
+            text-align: right;
+            min-width: 25px;
+        }
+
+        /* Target Visibility Heatmap */
+        .target-visibility {
+            grid-column: span 3;
+            overflow-x: auto;
+        }
+
+        @media (max-width: 900px) {
+            .target-visibility {
+                grid-column: span 1;
+            }
+        }
+
+        .visibility-grid {
+            min-width: 100%;
+            display: inline-block;
+        }
+
+        .vis-header {
+            display: flex;
+            font-size: 8px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .vis-row-label {
+            width: 100px;
+            flex-shrink: 0;
+            padding: 4px;
+            color: #64748B;
+            text-align: left;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .vis-cell {
+            width: 35px;
+            height: 20px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 2px;
+            margin-right: 1px;
+            font-size: 7px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        /* Color Coding */
+        .rating-7 { color: #22C55E; }
+        .rating-6 { color: #16A34A; }
+        .rating-5 { color: #2DD4BF; }
+        .rating-4 { color: #EAB308; }
+        .rating-3 { color: #F97316; }
+        .rating-2 { color: #EA580C; }
+        .rating-1 { color: #EF4444; }
+
+        .bg-rating-7 { background: rgba(34, 197, 94, 0.3); }
+        .bg-rating-6 { background: rgba(22, 163, 74, 0.3); }
+        .bg-rating-5 { background: rgba(45, 212, 191, 0.3); }
+        .bg-rating-4 { background: rgba(234, 179, 8, 0.3); }
+        .bg-rating-3 { background: rgba(249, 115, 22, 0.3); }
+        .bg-rating-2 { background: rgba(234, 88, 12, 0.3); }
+        .bg-rating-1 { background: rgba(239, 68, 68, 0.3); }
+
+        /* Tooltips */
+        .tooltip {
+            position: fixed;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            padding: 8px;
+            font-size: 10px;
+            color: #E2E8F0;
+            z-index: 1000;
+            max-width: 200px;
+            display: none;
+            backdrop-filter: blur(10px);
+        }
+
+        .tooltip.visible {
+            display: block;
+        }
+
+        /* Loading Spinner */
+        .loading {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-top-color: #06B6D4;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Error Message */
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #FCA5A5;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            margin-bottom: 12px;
+        }
+
+        /* Altitude Colors */
+        .alt-none { color: #1e293b; }
+        .alt-low { color: #0284C7; }
+        .alt-good { color: #06B6D4; }
+        .alt-high { color: #22C55E; }
+
+        .bg-alt-none { background: rgba(30, 41, 59, 0.5); }
+        .bg-alt-low { background: rgba(2, 132, 199, 0.3); }
+        .bg-alt-good { background: rgba(6, 182, 212, 0.3); }
+        .bg-alt-high { background: rgba(34, 197, 94, 0.3); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="header-title">AstroCompanion</h1>
+            <div class="header-location" id="headerLocation">Select a location to start</div>
+        </div>
+
+        <div class="location-bar">
+            <div class="location-search-container">
+                <input
+                    type="text"
+                    id="locationInput"
+                    class="location-search-input"
+                    placeholder="Search city or place..."
+                    autocomplete="off"
+                >
+                <div class="location-dropdown" id="locationDropdown"></div>
+            </div>
+            <div class="location-buttons">
+                <button class="btn-search" id="btnSearch">Search</button>
+                <button class="btn-gps" id="btnGPS" title="Use current location">📍</button>
+            </div>
+        </div>
+
+        <div id="errorContainer"></div>
+
+        <div class="main-grid">
+            <!-- Tonight Summary -->
+            <div class="card tonight-summary" id="tonightCard">
+                <div class="card-title">Tonight</div>
+                <div class="summary-content">
+                    <div class="score-ring" id="scoreRing"></div>
+                    <div class="summary-text">
+                        <div class="summary-rating" id="summaryRating">Good</div>
+                        <div class="dark-window" id="darkWindow">—</div>
+                        <div class="summary-stats" id="summaryStats"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Moon Card -->
+            <div class="card moon-card" id="moonCard">
+                <div class="card-title">Moon</div>
+                <div class="moon-content">
+                    <div class="moon-phase" id="moonPhase"></div>
+                    <div class="moon-info" id="moonInfo"></div>
+                </div>
+            </div>
+
+            <!-- Score Breakdown -->
+            <div class="card score-breakdown" id="scoreBreakdown">
+                <div class="card-title">Score Breakdown</div>
+                <div id="breakdownContent"></div>
+            </div>
+
+            <!-- 7-Night Outlook -->
+            <div class="card seven-night-outlook" id="outlookCard">
+                <div class="card-title">7-Night Outlook</div>
+                <div class="outlook-bar" id="outlookBar"></div>
+            </div>
+
+            <!-- Dark Window Timeline -->
+            <div class="card dark-window-timeline" id="timelineCard">
+                <div class="card-title">Dark Window Timeline</div>
+                <div class="timeline-bar" id="timelineBar"></div>
+                <div class="timeline-key-times" id="timelineKeyTimes"></div>
+            </div>
+
+            <!-- Weekly Hour Grid -->
+            <div class="card weekly-hour-grid" id="weeklyGridCard">
+                <div class="card-title">Weekly Hour Grid</div>
+                <div class="grid-container" id="weeklyGridContainer"></div>
+            </div>
+
+            <!-- Tonight's Hourly Heatmap -->
+            <div class="card tonight-hourly" id="tonightHourlyCard">
+                <div class="card-title">Tonight's Hourly Conditions</div>
+                <div class="hourly-grid" id="hourlyGrid"></div>
+            </div>
+
+            <!-- Top Targets -->
+            <div class="card top-targets" id="targetsCard">
+                <div class="card-title">Top Targets Tonight</div>
+                <div id="targetFilters" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px"></div>
+                <div class="targets-list" id="targetsList"></div>
+            </div>
+
+            <!-- Target Visibility -->
+            <div class="card target-visibility" id="visibilityCard">
+                <div class="card-title">Target Visibility Heatmap</div>
+                <div class="visibility-grid" id="visibilityGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+
+// ═══════════════════════════════════════════════════════════════════
+// AstroCompanion Web — Complete JS (ported from iOS AstroEngine.swift)
+// ═══════════════════════════════════════════════════════════════════
+
+const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+
+// ── State ──
+let loc = null, forecast = null, tz = 'UTC', activeFilter = 'All';
+
+// ── Target image lookup: Wikipedia article title → thumbnail via REST API ──
+// Maps catalog IDs to Wikipedia article titles for reliable image fetching
+const WIKI_ARTICLES = {
+  M1:'Crab Nebula',M3:'Messier 3',M4:'Messier 4',M5:'Messier 5',M8:'Lagoon Nebula',
+  M11:'Wild Duck Cluster',M13:'Messier 13',M15:'Messier 15',M16:'Eagle Nebula',
+  M17:'Omega Nebula',M20:'Trifid Nebula',M22:'Messier 22',M27:'Dumbbell Nebula',
+  M31:'Andromeda Galaxy',M33:'Triangulum Galaxy',M35:'Messier 35',
+  M42:'Orion Nebula',M43:'Messier 43',M44:'Beehive Cluster',M45:'Pleiades',
+  M51:'Whirlpool Galaxy',M57:'Ring Nebula',M63:'Sunflower Galaxy',
+  M64:'Black Eye Galaxy',M65:'Messier 65',M66:'Messier 66',M67:'Messier 67',
+  M78:'Messier 78',M81:'Messier 81',M82:'Messier 82',M92:'Messier 92',
+  M97:'Owl Nebula',M101:'Pinwheel Galaxy',M104:'Sombrero Galaxy',
+  M106:'Messier 106',M109:'Messier 109',M110:'Messier 110',
+  NGC253:'Sculptor Galaxy',NGC891:'NGC 891',NGC2237:'Rosette Nebula',
+  NGC2024:'Flame Nebula',NGC2264:'Cone Nebula',NGC2392:'Eskimo Nebula',
+  NGC3628:'NGC 3628',NGC4038:'Antennae Galaxies',NGC4565:'NGC 4565',
+  NGC4631:'NGC 4631',NGC4755:'Jewel Box (star cluster)',NGC5128:'Centaurus A',
+  NGC5139:'Omega Centauri',NGC6543:'Cat%27s Eye Nebula',NGC6888:'Crescent Nebula',
+  NGC6946:'Fireworks Galaxy',NGC6960:'Veil Nebula',NGC6992:'Veil Nebula',
+  NGC7000:'North America Nebula',NGC7635:'Bubble Nebula',NGC7662:'NGC 7662',
+  IC434:'Horsehead Nebula',IC1805:'Heart Nebula',IC5146:'Cocoon Nebula',
+  NGC104:'47 Tucanae',NGC869:'Double Cluster',NGC884:'Double Cluster',
+  NGC3372:'Carina Nebula',Albireo:'Albireo',Mizar:'Mizar',
+  M2:'Messier 2',M10:'Messier 10',M36:'Messier 36',M37:'Messier 37',M38:'Messier 38',
+};
+// Image cache
+const imgCache = {};
+async function fetchTargetImage(catalogId) {
+  if (imgCache[catalogId] !== undefined) return imgCache[catalogId];
+  const article = WIKI_ARTICLES[catalogId];
+  if (!article) { imgCache[catalogId] = null; return null; }
+  try {
+    const r = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(article)}`);
+    const d = await r.json();
+    const url = d.thumbnail?.source || null;
+    imgCache[catalogId] = url;
+    return url;
+  } catch { imgCache[catalogId] = null; return null; }
+}
+// Load images for visible targets asynchronously (non-blocking)
+function loadTargetImages() {
+  document.querySelectorAll('[data-catid]').forEach(async el => {
+    const id = el.dataset.catid;
+    const url = await fetchTargetImage(id);
+    if (url) { el.src = url; el.style.display = 'block'; }
+  });
+}
+
+// Type categories
+const TYPES = {
+  Gal:'Galaxy', Neb:'Nebula', GC:'Globular Cluster', OC:'Open Cluster',
+  PN:'Planetary Nebula', SNR:'Supernova Remnant', Dbl:'Double Star'
+};
+const TYPE_ICONS = {Gal:'\u{1F300}',Neb:'\u2728',GC:'\u2B55',OC:'\u2726',PN:'\u{1F535}',SNR:'\u{1F4A5}',Dbl:'\u2B50'};
+
+// ── Full Catalog (80+ objects) ──
+const CATALOG = [
+  // ── Galaxies ──
+  {id:'M31',name:'Andromeda Galaxy',ra:0.712,dec:41.27,con:'And',mag:3.4,type:'Gal'},
+  {id:'M33',name:'Triangulum Galaxy',ra:1.564,dec:30.66,con:'Tri',mag:5.7,type:'Gal'},
+  {id:'M51',name:'Whirlpool Galaxy',ra:13.498,dec:47.2,con:'CVn',mag:8.4,type:'Gal'},
+  {id:'M81',name:'Bode\'s Galaxy',ra:9.926,dec:69.07,con:'UMa',mag:6.9,type:'Gal'},
+  {id:'M82',name:'Cigar Galaxy',ra:9.932,dec:69.68,con:'UMa',mag:8.4,type:'Gal'},
+  {id:'M104',name:'Sombrero Galaxy',ra:12.667,dec:-11.62,con:'Vir',mag:8.0,type:'Gal'},
+  {id:'M101',name:'Pinwheel Galaxy',ra:14.054,dec:54.35,con:'UMa',mag:7.9,type:'Gal'},
+  {id:'M63',name:'Sunflower Galaxy',ra:13.264,dec:42.03,con:'CVn',mag:8.6,type:'Gal'},
+  {id:'M64',name:'Black Eye Galaxy',ra:12.945,dec:21.68,con:'Com',mag:8.5,type:'Gal'},
+  {id:'M65',name:'Leo Triplet M65',ra:11.316,dec:13.09,con:'Leo',mag:9.3,type:'Gal'},
+  {id:'M66',name:'Leo Triplet M66',ra:11.338,dec:12.99,con:'Leo',mag:8.9,type:'Gal'},
+  {id:'M106',name:'M106 Galaxy',ra:12.189,dec:47.3,con:'CVn',mag:8.4,type:'Gal'},
+  {id:'M109',name:'M109 Galaxy',ra:11.945,dec:53.38,con:'UMa',mag:9.8,type:'Gal'},
+  {id:'M110',name:'Andromeda Companion',ra:0.747,dec:41.41,con:'And',mag:8.0,type:'Gal'},
+  {id:'NGC253',name:'Sculptor Galaxy',ra:0.793,dec:-25.29,con:'Scl',mag:7.2,type:'Gal'},
+  {id:'NGC4565',name:'Needle Galaxy',ra:12.604,dec:25.99,con:'Com',mag:9.6,type:'Gal'},
+  {id:'NGC5128',name:'Centaurus A',ra:13.424,dec:-43.02,con:'Cen',mag:6.8,type:'Gal'},
+  {id:'NGC3628',name:'Hamburger Galaxy',ra:11.336,dec:13.59,con:'Leo',mag:9.5,type:'Gal'},
+  {id:'NGC4038',name:'Antennae Galaxies',ra:12.028,dec:-18.87,con:'Crv',mag:10.3,type:'Gal'},
+  {id:'NGC4631',name:'Whale Galaxy',ra:12.702,dec:32.54,con:'CVn',mag:9.2,type:'Gal'},
+  {id:'NGC891',name:'NGC 891',ra:2.376,dec:42.35,con:'And',mag:10.0,type:'Gal'},
+  {id:'NGC6946',name:'Fireworks Galaxy',ra:20.578,dec:60.15,con:'Cep',mag:8.9,type:'Gal'},
+  // ── Nebulae ──
+  {id:'M42',name:'Orion Nebula',ra:5.588,dec:-5.39,con:'Ori',mag:4.0,type:'Neb'},
+  {id:'M43',name:'De Mairan\'s Nebula',ra:5.593,dec:-5.27,con:'Ori',mag:9.0,type:'Neb'},
+  {id:'M8',name:'Lagoon Nebula',ra:18.063,dec:-24.38,con:'Sgr',mag:6.0,type:'Neb'},
+  {id:'M16',name:'Eagle Nebula',ra:18.314,dec:-13.79,con:'Ser',mag:6.0,type:'Neb'},
+  {id:'M17',name:'Omega Nebula',ra:18.346,dec:-16.18,con:'Sgr',mag:6.0,type:'Neb'},
+  {id:'M20',name:'Trifid Nebula',ra:18.04,dec:-23.03,con:'Sgr',mag:6.3,type:'Neb'},
+  {id:'M78',name:'Messier 78',ra:5.779,dec:0.05,con:'Ori',mag:8.3,type:'Neb'},
+  {id:'NGC7000',name:'N. America Nebula',ra:20.988,dec:44.33,con:'Cyg',mag:4.0,type:'Neb'},
+  {id:'NGC2237',name:'Rosette Nebula',ra:6.533,dec:4.95,con:'Mon',mag:9.0,type:'Neb'},
+  {id:'NGC2024',name:'Flame Nebula',ra:5.692,dec:-1.85,con:'Ori',mag:10.0,type:'Neb'},
+  {id:'IC1805',name:'Heart Nebula',ra:2.546,dec:61.45,con:'Cas',mag:6.5,type:'Neb'},
+  {id:'IC434',name:'Horsehead Nebula',ra:5.683,dec:-2.46,con:'Ori',mag:6.8,type:'Neb'},
+  {id:'NGC3372',name:'Eta Carinae Nebula',ra:10.75,dec:-59.87,con:'Car',mag:3.0,type:'Neb'},
+  {id:'NGC7635',name:'Bubble Nebula',ra:23.339,dec:61.2,con:'Cas',mag:10.0,type:'Neb'},
+  {id:'NGC6888',name:'Crescent Nebula',ra:20.2,dec:38.36,con:'Cyg',mag:7.4,type:'Neb'},
+  {id:'IC5146',name:'Cocoon Nebula',ra:21.892,dec:47.27,con:'Cyg',mag:7.2,type:'Neb'},
+  // ── Planetary Nebulae ──
+  {id:'M57',name:'Ring Nebula',ra:18.893,dec:33.03,con:'Lyr',mag:8.8,type:'PN'},
+  {id:'M27',name:'Dumbbell Nebula',ra:19.994,dec:22.72,con:'Vul',mag:7.5,type:'PN'},
+  {id:'M97',name:'Owl Nebula',ra:11.248,dec:55.02,con:'UMa',mag:9.9,type:'PN'},
+  {id:'NGC2392',name:'Eskimo Nebula',ra:7.486,dec:20.91,con:'Gem',mag:9.2,type:'PN'},
+  {id:'NGC7662',name:'Blue Snowball',ra:23.431,dec:42.54,con:'And',mag:8.3,type:'PN'},
+  {id:'NGC6543',name:'Cat\'s Eye Nebula',ra:17.976,dec:66.63,con:'Dra',mag:8.1,type:'PN'},
+  // ── Globular Clusters ──
+  {id:'M13',name:'Hercules Cluster',ra:16.695,dec:36.46,con:'Her',mag:5.8,type:'GC'},
+  {id:'M15',name:'Pegasus Cluster',ra:21.5,dec:12.17,con:'Peg',mag:6.2,type:'GC'},
+  {id:'M3',name:'Messier 3',ra:13.703,dec:28.38,con:'CVn',mag:6.2,type:'GC'},
+  {id:'M5',name:'Messier 5',ra:15.31,dec:2.08,con:'Ser',mag:5.6,type:'GC'},
+  {id:'M22',name:'Sagittarius Cluster',ra:18.607,dec:-23.9,con:'Sgr',mag:5.1,type:'GC'},
+  {id:'M92',name:'Messier 92',ra:17.285,dec:43.14,con:'Her',mag:6.4,type:'GC'},
+  {id:'M4',name:'Messier 4',ra:16.392,dec:-26.53,con:'Sco',mag:5.6,type:'GC'},
+  {id:'M10',name:'Messier 10',ra:16.952,dec:-4.1,con:'Oph',mag:6.6,type:'GC'},
+  {id:'M2',name:'Messier 2',ra:21.558,dec:-0.82,con:'Aqr',mag:6.5,type:'GC'},
+  {id:'NGC5139',name:'Omega Centauri',ra:13.446,dec:-47.48,con:'Cen',mag:3.7,type:'GC'},
+  {id:'NGC104',name:'47 Tucanae',ra:0.404,dec:-72.08,con:'Tuc',mag:4.1,type:'GC'},
+  // ── Open Clusters ──
+  {id:'M45',name:'Pleiades',ra:3.787,dec:24.12,con:'Tau',mag:1.6,type:'OC'},
+  {id:'M44',name:'Beehive Cluster',ra:8.672,dec:19.67,con:'Cnc',mag:3.7,type:'OC'},
+  {id:'M11',name:'Wild Duck Cluster',ra:18.851,dec:-6.27,con:'Sct',mag:6.3,type:'OC'},
+  {id:'NGC869',name:'Double Cluster h',ra:2.322,dec:57.13,con:'Per',mag:5.3,type:'OC'},
+  {id:'NGC884',name:'Double Cluster \u03c7',ra:2.373,dec:57.15,con:'Per',mag:6.1,type:'OC'},
+  {id:'M35',name:'Messier 35',ra:6.148,dec:24.33,con:'Gem',mag:5.3,type:'OC'},
+  {id:'M36',name:'Messier 36',ra:5.602,dec:34.08,con:'Aur',mag:6.3,type:'OC'},
+  {id:'M37',name:'Messier 37',ra:5.873,dec:32.55,con:'Aur',mag:6.2,type:'OC'},
+  {id:'M38',name:'Messier 38',ra:5.478,dec:35.83,con:'Aur',mag:7.4,type:'OC'},
+  {id:'NGC2264',name:'Christmas Tree',ra:6.683,dec:9.9,con:'Mon',mag:3.9,type:'OC'},
+  {id:'M67',name:'Messier 67',ra:8.85,dec:11.82,con:'Cnc',mag:6.1,type:'OC'},
+  {id:'NGC4755',name:'Jewel Box',ra:12.892,dec:-60.33,con:'Cru',mag:4.2,type:'OC'},
+  // ── Supernova Remnants ──
+  {id:'M1',name:'Crab Nebula',ra:5.575,dec:22.01,con:'Tau',mag:8.4,type:'SNR'},
+  {id:'NGC6992',name:'Veil Nebula East',ra:20.94,dec:31.72,con:'Cyg',mag:7.0,type:'SNR'},
+  {id:'NGC6960',name:'Veil Nebula West',ra:20.755,dec:30.72,con:'Cyg',mag:7.0,type:'SNR'},
+  // ── Double Stars ──
+  {id:'Albireo',name:'Albireo',ra:19.512,dec:27.96,con:'Cyg',mag:3.1,type:'Dbl'},
+  {id:'Mizar',name:'Mizar & Alcor',ra:13.399,dec:54.93,con:'UMa',mag:2.3,type:'Dbl'},
+];
+
+const RATING_COLORS = ['#EF4444','#EA580C','#F97316','#EAB308','#2DD4BF','#16A34A','#22C55E'];
+const RATING_NAMES = ['Very Poor','Poor','Below Avg','Fair','Good','Excellent','Exceptional'];
+
+// ═══════════ ASTRONOMICAL ENGINE (from Meeus / AstroEngine.swift) ═══════════
+
+function julianDate(date) {
+  let y = date.getUTCFullYear(), m = date.getUTCMonth() + 1;
+  const d = date.getUTCDate() + date.getUTCHours()/24 + date.getUTCMinutes()/1440 + date.getUTCSeconds()/86400;
+  if (m <= 2) { y--; m += 12; }
+  const A = Math.floor(y/100), B = 2 - A + Math.floor(A/4);
+  return Math.floor(365.25*(y+4716)) + Math.floor(30.6001*(m+1)) + d + B - 1524.5;
+}
+
+function jdToDate(jd) {
+  const z = Math.floor(jd + 0.5), f = jd + 0.5 - z;
+  const a = (z < 2299161) ? z : z + 1 + Math.floor((z-1867216.25)/36524.25) - Math.floor(Math.floor((z-1867216.25)/36524.25)/4);
+  const b = a + 1524, c = Math.floor((b-122.1)/365.25), d = Math.floor(365.25*c), e = Math.floor((b-d)/30.6001);
+  const day = b - d - Math.floor(30.6001*e), mon = (e<14?e-1:e-13), yr = (mon>2?c-4716:c-4715);
+  const h = f*24, hr = Math.floor(h), mn = Math.floor((h-hr)*60), sc = Math.round(((h-hr)*60-mn)*60);
+  return new Date(Date.UTC(yr, mon-1, day, hr, mn, sc));
+}
+
+function sunPosition(jd) {
+  const T = (jd - 2451545) / 36525;
+  const M = (357.52911 + T*(35999.05029 - 0.0001537*T)) % 360;
+  const Mr = M * RAD;
+  const C = (1.9146 - 0.004817*T - 0.000014*T*T)*Math.sin(Mr) + (0.019993 - 0.000101*T)*Math.sin(2*Mr) + 0.00029*Math.sin(3*Mr);
+  const L0 = (280.46646 + T*(36000.76983 + 0.0003032*T)) % 360;
+  const sunLon = ((L0 + C) % 360 + 360) % 360;
+  const eps = (23.439291 - 0.0130042*T) * RAD;
+  const lr = sunLon * RAD;
+  let ra = Math.atan2(Math.cos(eps)*Math.sin(lr), Math.cos(lr)) * DEG / 15;
+  if (ra < 0) ra += 24;
+  const dec = Math.asin(Math.sin(eps)*Math.sin(lr)) * DEG;
+  return { ra, dec };
+}
+
+function gmst(jd) {
+  const T = (jd - 2451545) / 36525;
+  let th = 280.46061837 + 360.98564736629*(jd-2451545) + T*T*0.000387933 - T*T*T/38710000;
+  return ((th % 360) + 360) % 360;
+}
+
+function equatorialToHorizontal(ra, dec, lat, lon, date) {
+  const jd = julianDate(date);
+  const lst = ((gmst(jd) + lon) % 360 + 360) % 360;
+  const ha = (lst - ra*15) * RAD;
+  const dr = dec*RAD, lr = lat*RAD;
+  const sinAlt = Math.sin(dr)*Math.sin(lr) + Math.cos(dr)*Math.cos(lr)*Math.cos(ha);
+  const alt = Math.asin(sinAlt) * DEG;
+  const cosAz = (Math.sin(dr) - Math.sin(lr)*sinAlt) / (Math.cos(lr)*Math.cos(alt*RAD));
+  let az = Math.acos(Math.max(-1, Math.min(1, cosAz))) * DEG;
+  if (Math.sin(ha) > 0) az = 360 - az;
+  return { alt, az };
+}
+
+function sunAltitude(date, lat, lon) {
+  const jd = julianDate(date);
+  const sun = sunPosition(jd);
+  const lst = ((gmst(jd) + lon) % 360 + 360) % 360;
+  const ha = (lst - sun.ra*15) * RAD;
+  const dr = sun.dec*RAD, lr = lat*RAD;
+  return Math.asin(Math.sin(dr)*Math.sin(lr) + Math.cos(dr)*Math.cos(lr)*Math.cos(ha)) * DEG;
+}
+
+function moonData(date, lat, lon) {
+  const jd = julianDate(date);
+  const T = (jd - 2451545) / 36525;
+  const Lp = ((218.3165 + 481267.8813*T) % 360 + 360) % 360;
+  const M = ((357.5291 + 35999.0503*T) % 360 + 360) % 360;
+  const Mp = ((134.9634 + 477198.8676*T) % 360 + 360) % 360;
+  const D = ((297.8502 + 445267.1115*T) % 360 + 360) % 360;
+  const F = ((93.272 + 483202.0175*T) % 360 + 360) % 360;
+  const moonLon = Lp + 6.289*Math.sin(Mp*RAD) + 1.274*Math.sin((2*D-Mp)*RAD) + 0.658*Math.sin(2*D*RAD) + 0.214*Math.sin(2*Mp*RAD) - 0.186*Math.sin(M*RAD) - 0.114*Math.sin(2*F*RAD);
+  const moonLat = 5.128*Math.sin(F*RAD) + 0.281*Math.sin((Mp+F)*RAD) + 0.278*Math.sin((Mp-F)*RAD);
+  const eps = (23.439291 - 0.0130042*T) * RAD;
+  const lr = moonLon*RAD, br = moonLat*RAD;
+  let ra = Math.atan2(Math.sin(lr)*Math.cos(eps) - Math.tan(br)*Math.sin(eps), Math.cos(lr)) * DEG / 15;
+  if (ra < 0) ra += 24;
+  const dec = Math.asin(Math.sin(br)*Math.cos(eps) + Math.cos(br)*Math.sin(eps)*Math.sin(lr)) * DEG;
+  const lst = ((gmst(jd) + lon) % 360 + 360) % 360;
+  const ha = (lst - ra*15)*RAD, dr = dec*RAD, latR = lat*RAD;
+  const sinA = Math.sin(dr)*Math.sin(latR) + Math.cos(dr)*Math.cos(latR)*Math.cos(ha);
+  const alt = Math.asin(sinA) * DEG;
+  const phaseAngle = ((180 - D) % 360 + 360) % 360;
+  const illum = (1 + Math.cos(Math.abs(phaseAngle)*RAD)) / 2 * 100;
+  const age = ((jd - 2451550.1) % 29.53 + 29.53) % 29.53;
+  const phase = age / 29.53;
+  let phaseName;
+  if (phase < 0.03 || phase > 0.97) phaseName = 'New Moon';
+  else if (phase < 0.22) phaseName = 'Waxing Crescent';
+  else if (phase < 0.28) phaseName = 'First Quarter';
+  else if (phase < 0.47) phaseName = 'Waxing Gibbous';
+  else if (phase < 0.53) phaseName = 'Full Moon';
+  else if (phase < 0.72) phaseName = 'Waning Gibbous';
+  else if (phase < 0.78) phaseName = 'Last Quarter';
+  else phaseName = 'Waning Crescent';
+  const impact = illum < 10 ? 'Minimal' : illum < 30 ? 'Low' : illum < 60 ? 'Moderate' : illum < 80 ? 'Significant' : 'Severe';
+  return { alt, illum: Math.round(illum), phase, phaseName, age, impact };
+}
+
+// ── Twilight (binary search, matching iOS AstroEngine) ──
+function findSunCrossing(target, startDate, lat, lon, direction) {
+  let lo = startDate.getTime(), hi = lo + 12*3600000;
+  const altAt = t => sunAltitude(new Date(t), lat, lon);
+  const altLo = altAt(lo), altHi = altAt(hi);
+  if (direction === 'desc') {
+    if (altLo < target - 0.1) return null;
+    if (altHi >= target) {
+      let found = false;
+      for (let p = lo; p < hi; p += 1800000) { if (altAt(p) < target) { hi = p; found = true; break; } }
+      if (!found) return null;
+    }
+  } else {
+    if (altLo > target + 0.1) return null;
+    if (altHi < target) {
+      let found = false;
+      for (let p = lo; p < hi; p += 1800000) { if (altAt(p) >= target) { hi = p; found = true; break; } }
+      if (!found) return null;
+    }
+  }
+  for (let i = 0; i < 50; i++) {
+    const mid = (lo + hi) / 2;
+    if (direction === 'desc') { if (altAt(mid) > target) lo = mid; else hi = mid; }
+    else { if (altAt(mid) < target) lo = mid; else hi = mid; }
+    if (hi - lo < 1000) break;
+  }
+  return new Date((lo + hi) / 2);
+}
+
+function twilightTimes(date, lat, lon) {
+  // Solar noon from longitude (DST-safe)
+  const y = date.getFullYear(), m = date.getMonth(), d = date.getDate();
+  const utcMidnight = Date.UTC(y, m, d);
+  const noon = new Date(utcMidnight + (12 - lon/15)*3600000);
+
+  const sunset = findSunCrossing(-0.833, noon, lat, lon, 'desc');
+  if (!sunset) return null;
+  const civilDusk = findSunCrossing(-6, sunset, lat, lon, 'desc');
+  const nautDusk = findSunCrossing(-12, civilDusk || sunset, lat, lon, 'desc');
+  const astroDusk = findSunCrossing(-18, nautDusk || civilDusk || sunset, lat, lon, 'desc');
+  if (!astroDusk) return null;
+  const astroDawn = findSunCrossing(-18, astroDusk, lat, lon, 'asc');
+  const nautDawn = astroDawn ? findSunCrossing(-12, astroDawn, lat, lon, 'asc') : null;
+  const civilDawn = nautDawn ? findSunCrossing(-6, nautDawn, lat, lon, 'asc') : null;
+  const sunrise = civilDawn ? findSunCrossing(-0.833, civilDawn, lat, lon, 'asc') : null;
+  return { sunset, civilDusk, nautDusk, astroDusk, astroDawn: astroDawn || new Date(astroDusk.getTime()+10*3600000), nautDawn, civilDawn, sunrise };
+}
+
+// ═══════════ SCORING (exact match to iOS computeScore) ═══════════
+
+function computeScore(cloud, seeing, transparency, wind, humidity, hasPrecip, moonAlt, moonIllum, sunAlt) {
+  if (hasPrecip) return 5;
+  let s = 0;
+  s += Math.max(0, 100-cloud)/100 * 40;
+  let tr = (transparency/5) * 20;
+  if (humidity >= 90) tr *= 0.5; else if (humidity >= 85) tr *= 0.7; else if (humidity >= 75) tr *= 0.85;
+  s += tr;
+  s += (seeing/5) * 15;
+  if (moonAlt < 0) s += 10; else s += 10 * (1 - moonIllum/100);
+  if (sunAlt < -18) s += 10; else if (sunAlt < -12) s += 7; else if (sunAlt < -6) s += 4; else if (sunAlt < 0) s += 2;
+  if (wind < 3) s += 5; else if (wind < 5) s += 4; else if (wind < 8) s += 3; else if (wind < 12) s += 1;
+  let sky = 1;
+  if (cloud >= 95) sky = 0.10; else if (cloud >= 90) sky = 0.20; else if (cloud >= 80) sky = 0.35; else if (cloud >= 70) sky = 0.50; else if (cloud >= 60) sky = 0.70;
+  s *= sky;
+  return Math.min(100, Math.max(0, s));
+}
+
+function scoreToRating(s) { return s>=85?7:s>=70?6:s>=55?5:s>=40?4:s>=25?3:s>=10?2:1; }
+function ratingColor(r) { return RATING_COLORS[(r||1)-1]; }
+function ratingName(r) { return RATING_NAMES[(r||1)-1]; }
+
+// ── Seeing / Transparency estimation from Open-Meteo ──
+function estimateSeeing(entry) {
+  const jet = entry.wind_speed_200hPa ?? entry.wind_speed_300hPa ?? 90;
+  const js = jet<55?1:jet<90?2:jet<130?3:jet<180?4:5;
+  const bl = entry.boundary_layer_height ?? 500;
+  const bs = bl<200?1:bl<500?2:bl<1000?3:bl<1500?4:5;
+  const c = entry.cape ?? 50;
+  const cs = c<50?1:c<200?2:c<500?3:c<1000?4:5;
+  return Math.max(1, Math.min(5, Math.round(js*0.50 + bs*0.25 + cs*0.15 + 1*0.10)));
+}
+
+function estimateTransparency(entry) {
+  let s = 3;
+  const t = entry.temperature_2m, dp = entry.dew_point_2m;
+  if (t != null && dp != null) { const dep = t - dp; if(dep>15)s-=1.5;else if(dep>10)s-=1;else if(dep>5)s-=0.5;else if(dep<3)s+=1; }
+  const rh = entry.relative_humidity_2m;
+  if (rh != null) { if(rh>85)s+=1;else if(rh>70)s+=0.5;else if(rh<40)s-=0.5; }
+  const v = entry.visibility;
+  if (v != null) { if(v>30000)s-=0.5;else if(v<10000)s+=0.5;else if(v<5000)s+=1; }
+  return Math.max(1, Math.min(5, Math.round(s)));
+}
+
+// ═══════════ DATA MATCHING ═══════════
+
+function nearestData(date) {
+  if (!forecast || !forecast.hourly) return null;
+  const h = forecast.hourly, t = date.getTime();
+  let best = -1, bestDist = Infinity;
+  for (let i = 0; i < h._dates.length; i++) {
+    const dist = Math.abs(h._dates[i].getTime() - t);
+    if (dist < bestDist) { bestDist = dist; best = i; }
+  }
+  if (best < 0 || bestDist > 3*3600000) return null;
+  const v = (arr, i) => arr && arr[i] != null ? arr[i] : null;
+  return {
+    cloud: v(h.cloud_cover,best) ?? 50,
+    cloudLow: v(h.cloud_cover_low,best),
+    cloudMid: v(h.cloud_cover_mid,best),
+    cloudHigh: v(h.cloud_cover_high,best),
+    temp: v(h.temperature_2m,best) ?? 10,
+    humidity: v(h.relative_humidity_2m,best) ?? 50,
+    dewPoint: v(h.dew_point_2m,best),
+    wind: (v(h.wind_speed_10m,best) ?? 10) / 3.6, // km/h → m/s
+    wind200: v(h.wind_speed_200hPa,best),
+    wind300: v(h.wind_speed_300hPa,best),
+    wind80: v(h.wind_speed_80m,best),
+    blHeight: v(h.boundary_layer_height,best),
+    cape: v(h.cape,best),
+    visibility: v(h.visibility,best),
+    precip: (v(h.precipitation,best) ?? 0) > 0 || (v(h.rain,best) ?? 0) > 0 || (v(h.snowfall,best) ?? 0) > 0,
+    wind_speed_200hPa: v(h.wind_speed_200hPa,best),
+    wind_speed_300hPa: v(h.wind_speed_300hPa,best),
+    boundary_layer_height: v(h.boundary_layer_height,best),
+    temperature_2m: v(h.temperature_2m,best),
+    dew_point_2m: v(h.dew_point_2m,best),
+    relative_humidity_2m: v(h.relative_humidity_2m,best),
+  };
+}
+
+// ═══════════ API CALLS ═══════════
+
+async function geocode(query) {
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=5`);
+  return await r.json();
+}
+
+async function loadAll(lat, lon) {
+  const params = [
+    'cloud_cover','cloud_cover_low','cloud_cover_mid','cloud_cover_high',
+    'temperature_2m','relative_humidity_2m','dew_point_2m',
+    'wind_speed_10m','wind_speed_80m','wind_speed_200hPa','wind_speed_300hPa',
+    'boundary_layer_height','cape','visibility','precipitation','rain','snowfall'
+  ].join(',');
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=${params}&forecast_days=16&timezone=auto`);
+    const data = await r.json();
+    tz = data.timezone || 'UTC';
+    // Parse timestamps into Date objects using response timezone
+    if (data.hourly && data.hourly.time) {
+      data.hourly._dates = data.hourly.time.map(t => {
+        // Open-Meteo returns local time strings; parse them in the location timezone
+        const d = new Date(t + ':00');  // ensure seconds
+        return d;
+      });
+    }
+    forecast = data;
+    renderAll();
+  } catch(e) {
+    document.getElementById('errorContainer').innerHTML = `<div style="color:#EF4444;padding:8px;">Error loading forecast: ${e.message}</div>`;
+  }
+}
+
+// ═══════════ RENDERING ═══════════
+
+function fmt(d) { return d ? d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:tz}) : '--'; }
+function fmtAMPM(d) { return d ? d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:tz}) : '--'; }
+function fmtH(d) { return d ? d.toLocaleTimeString('en-US',{hour:'numeric',hour12:true,timeZone:tz}).toLowerCase() : ''; }
+function dayLabel(date, i) {
+  if (i === 0) return 'TON';
+  if (i === 1) return 'TOM';
+  return date.toLocaleDateString('en-US',{weekday:'short',timeZone:tz}).toUpperCase();
+}
+
+function buildNight(dayOffset) {
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset);
+  const twi = twilightTimes(d, loc.lat, loc.lon);
+  if (!twi) return null;
+  const darkStart = twi.astroDusk, darkEnd = twi.astroDawn;
+  const duration = (darkEnd - darkStart) / 3600000;
+  const sampleCount = Math.max(1, Math.floor(duration));
+  const samples = [];
+  for (let h = 0; h < sampleCount; h++) {
+    const t = new Date(darkStart.getTime() + (h*3600 + 1800)*1000);
+    const w = nearestData(t);
+    const moon = moonData(t, loc.lat, loc.lon);
+    const sunAlt = sunAltitude(t, loc.lat, loc.lon);
+    const cloud = w ? w.cloud : 50;
+    const seeing = w ? estimateSeeing(w) : 3;
+    const trans = w ? estimateTransparency(w) : 3;
+    const wind = w ? w.wind : 5;
+    const humid = w ? w.humidity : 50;
+    const precip = w ? w.precip : false;
+    const score = computeScore(cloud, seeing, trans, wind, humid, precip, moon.alt, moon.illum, sunAlt);
+    samples.push({ time: t, cloud, seeing, trans, wind, humidity: humid, precip, moonAlt: moon.alt, moonIllum: moon.illum, sunAlt, score, temp: w ? w.temp : 10 });
+  }
+  const avg = samples.length ? samples.reduce((a,s)=>a+s.score,0)/samples.length : 0;
+  return { date: d, twi, samples, avgScore: avg, rating: scoreToRating(avg), moon: moonData(darkStart, loc.lat, loc.lon), dayOffset };
+}
+
+function renderAll() {
+  if (!loc || !forecast) return;
+  const nights = [];
+  for (let i = 0; i < 7; i++) { const n = buildNight(i); if (n) nights.push(n); }
+  if (!nights.length) return;
+  const tonight = nights[0];
+
+  // ── Tonight Summary ──
+  const r = tonight.rating;
+  document.getElementById('scoreRing').textContent = r;
+  document.getElementById('scoreRing').style.borderColor = ratingColor(r);
+  document.getElementById('scoreRing').style.color = ratingColor(r);
+  document.getElementById('summaryRating').textContent = ratingName(r);
+  document.getElementById('summaryRating').style.color = ratingColor(r);
+  document.getElementById('darkWindow').innerHTML = `${fmtAMPM(tonight.twi.astroDusk)} – ${fmtAMPM(tonight.twi.astroDawn)}<br><span style="font-size:9px;color:#64748B">${((tonight.twi.astroDawn-tonight.twi.astroDusk)/3600000).toFixed(1)}h dark window</span>`;
+  const s0 = tonight.samples[0] || {};
+  const avgCloud = Math.round(tonight.samples.reduce((a,s)=>a+s.cloud,0)/tonight.samples.length);
+  const avgWind = (tonight.samples.reduce((a,s)=>a+s.wind,0)/tonight.samples.length).toFixed(1);
+  const avgTemp = Math.round(tonight.samples.reduce((a,s)=>a+s.temp,0)/tonight.samples.length);
+  const avgSeeing = Math.round(tonight.samples.reduce((a,s)=>a+s.seeing,0)/tonight.samples.length);
+  document.getElementById('summaryStats').innerHTML = [
+    {l:'Cloud',v:avgCloud+'%'}, {l:'Seeing',v:['','Excl','Good','Fair','Poor','Bad'][avgSeeing]||'Fair'},
+    {l:'Wind',v:avgWind+'m/s'}, {l:'Moon',v:tonight.moon.illum+'%'}, {l:'Temp',v:avgTemp+'°'}
+  ].map(s=>`<div class="stat-item"><div class="stat-label">${s.l}</div><div class="stat-value">${s.v}</div></div>`).join('');
+
+  // Score breakdown toggle
+  document.getElementById('scoreRing').onclick = () => {
+    const bd = document.getElementById('scoreBreakdown');
+    bd.style.display = bd.style.display === 'none' ? 'block' : 'none';
+    renderBreakdown(tonight);
+  };
+
+  // ── Moon (exact port of iOS MoonPhaseView terminator technique) ──
+  // Phase: 0=new, 0.25=first quarter, 0.5=full, 0.75=last quarter
+  const mn = tonight.moon;
+  const msvg = document.getElementById('moonPhase');
+  const R = 22, cx = 25, cy = 25, steps = 60;
+  const phase = mn.phase;
+  // illumFraction: 0=new, 1=full (symmetric for waxing/waning)
+  const illumFraction = phase <= 0.5 ? phase * 2 : (1 - phase) * 2;
+  // terminatorX: cos maps illumination to ellipse x-width
+  const terminatorX = R * Math.cos(illumFraction * Math.PI);
+
+  // Build lit region path as polyline (matching iOS Canvas approach)
+  let pts = [];
+  if (phase <= 0.5) {
+    // WAXING: right side illuminated
+    // Right semicircle (top → bottom)
+    for (let i = 0; i <= steps; i++) {
+      const a = -Math.PI/2 + Math.PI * i / steps;
+      pts.push(`${(cx + R * Math.cos(a)).toFixed(2)},${(cy + R * Math.sin(a)).toFixed(2)}`);
+    }
+    // Terminator (bottom → top, elliptical)
+    for (let i = steps; i >= 0; i--) {
+      const a = -Math.PI/2 + Math.PI * i / steps;
+      pts.push(`${(cx + terminatorX * Math.cos(a)).toFixed(2)},${(cy + R * Math.sin(a)).toFixed(2)}`);
+    }
+  } else {
+    // WANING: left side illuminated
+    // Left semicircle (top → bottom)
+    for (let i = 0; i <= steps; i++) {
+      const a = -Math.PI/2 - Math.PI * i / steps;
+      pts.push(`${(cx + R * Math.cos(a)).toFixed(2)},${(cy + R * Math.sin(a)).toFixed(2)}`);
+    }
+    // Terminator (bottom → top, elliptical)
+    for (let i = steps; i >= 0; i--) {
+      const a = -Math.PI/2 - Math.PI * i / steps;
+      pts.push(`${(cx + terminatorX * Math.cos(a)).toFixed(2)},${(cy + R * Math.sin(a)).toFixed(2)}`);
+    }
+  }
+
+  let svg = `<svg viewBox="0 0 50 50" width="100%">`;
+  // Dark disc
+  svg += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#1C1C2E"/>`;
+  // Lit region
+  if (mn.illum > 0.5) svg += `<polygon points="${pts.join(' ')}" fill="#E8E4D4"/>`;
+  // Rim
+  svg += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="0.8"/>`;
+  svg += '</svg>';
+  msvg.innerHTML = svg;
+  const altCol = mn.alt < 0 ? '#64748B' : mn.alt < 20 ? '#3B82F6' : '#2DD4BF';
+  document.getElementById('moonInfo').innerHTML = `<div style="font-weight:600;font-size:11px">${mn.phaseName}</div><div style="font-size:10px;color:#94A3B8">Illum: ${mn.illum}% · Alt: <span style="color:${altCol}">${Math.round(mn.alt)}°</span></div><div style="font-size:9px;color:#64748B">Impact: ${mn.impact}</div>`;
+
+  // ── Timeline ──
+  const tw = tonight.twi;
+  document.getElementById('timelineKeyTimes').innerHTML = [
+    {l:'Sunset',t:tw.sunset},{l:'Ast. Dusk',t:tw.astroDusk},{l:'Ast. Dawn',t:tw.astroDawn},{l:'Sunrise',t:tw.sunrise}
+  ].map(x=>`<div style="text-align:center;flex:1"><div style="font-size:9px;color:#64748B">${x.l}</div><div style="font-size:10px">${fmtAMPM(x.t)}</div></div>`).join('');
+
+  // ── 7-Night Outlook ──
+  const bestIdx = nights.reduce((bi,n,i)=>n.avgScore>nights[bi].avgScore?i:bi,0);
+  document.getElementById('outlookBar').innerHTML = nights.map((n,i)=>{
+    const c = ratingColor(n.rating);
+    return `<div style="flex:1;text-align:center;padding:4px 2px;background:${c}22;border-radius:6px;border:1px solid ${c}44${i===bestIdx?';box-shadow:0 0 6px '+c:''}"><div style="font-size:9px;color:#94A3B8">${dayLabel(n.date,i)}</div><div style="font-size:14px;font-weight:700;color:${c}">${n.rating}</div>${i===bestIdx?'<div style="font-size:8px">⭐</div>':''}</div>`;
+  }).join('');
+
+  // ── Weekly Hour Grid ──
+  const allHours = new Set();
+  nights.forEach(n => n.samples.forEach(s => {
+    const h = new Date(s.time);
+    const hr = h.getHours(); // local timezone via Date
+    allHours.add(hr < 12 ? hr + 24 : hr);
+  }));
+  const hours = [...allHours].sort((a,b)=>a-b);
+  const hourLabel = h => { const a = h >= 24 ? h-24 : h; return a===0?'12am':a===12?'12pm':a<12?a+'am':(a-12)+'pm'; };
+
+  let grid = '<div style="display:grid;grid-template-columns:40px repeat('+nights.length+',1fr);gap:1px;font-size:10px">';
+  grid += '<div></div>' + nights.map((n,i)=>`<div style="text-align:center;font-weight:700;color:${i===0?'#06B6D4':'#94A3B8'};font-size:10px;padding:2px">${dayLabel(n.date,i)}</div>`).join('');
+  hours.forEach(ch => {
+    grid += `<div style="text-align:right;padding:2px 4px;color:#64748B;font-size:9px">${hourLabel(ch)}</div>`;
+    nights.forEach(n => {
+      const sample = n.samples.find(s => { const h = new Date(s.time).getHours(); return (h<12?h+24:h) === ch; });
+      if (sample) {
+        const rt = scoreToRating(sample.score);
+        grid += `<div style="background:${ratingColor(rt)}CC;border-radius:3px;text-align:center;color:#fff;font-weight:700;font-size:10px;padding:2px;cursor:pointer" title="${Math.round(sample.score)}">${rt}</div>`;
+      } else {
+        grid += '<div style="background:rgba(255,255,255,0.02);border-radius:3px;padding:2px"></div>';
+      }
+    });
+  });
+  grid += '</div>';
+  // Legend
+  grid += '<div style="display:flex;gap:3px;align-items:center;margin-top:6px;font-size:9px;color:#64748B"><span>Poor</span>';
+  for (let i=0;i<7;i++) grid+=`<div style="width:14px;height:8px;border-radius:2px;background:${RATING_COLORS[i]}"></div>`;
+  grid += '<span>Exceptional</span></div>';
+  document.getElementById('weeklyGridContainer').innerHTML = grid;
+
+  // ── Tonight Hourly Multi-Metric ──
+  const metrics = ['Score','Cloud','See','Trans','Wind','Hum','Moon'];
+  let hg = '<div style="display:grid;grid-template-columns:40px repeat('+metrics.length+',1fr);gap:1px;font-size:9px">';
+  hg += '<div></div>' + metrics.map(m=>`<div style="text-align:center;font-weight:600;color:#94A3B8;padding:2px">${m}</div>`).join('');
+  const bestHourIdx = tonight.samples.reduce((bi,s,i)=>s.score>tonight.samples[bi].score?i:bi,0);
+  tonight.samples.forEach((s, idx) => {
+    const isBest = idx === bestHourIdx;
+    const border = isBest ? 'border:1px solid #06B6D4;' : '';
+    hg += `<div style="text-align:right;padding:2px 4px;color:#64748B">${fmtH(s.time)}</div>`;
+    const rt = scoreToRating(s.score);
+    hg += `<div style="background:${ratingColor(rt)}BB;border-radius:3px;text-align:center;color:#fff;font-weight:600;padding:2px;${border}">${rt}</div>`;
+    const cc = s.cloud; const cCol = cc<30?'#22C55E':cc<60?'#EAB308':cc<80?'#F97316':'#EF4444';
+    hg += `<div style="background:${cCol}44;border-radius:3px;text-align:center;color:${cCol};padding:2px;${border}">${cc}%</div>`;
+    const sCol = s.seeing<=2?'#22C55E':s.seeing===3?'#EAB308':s.seeing===4?'#F97316':'#EF4444';
+    hg += `<div style="background:${sCol}44;border-radius:3px;text-align:center;color:${sCol};padding:2px;${border}">${s.seeing}</div>`;
+    const tCol = s.trans<=2?'#22C55E':s.trans===3?'#EAB308':s.trans===4?'#F97316':'#EF4444';
+    hg += `<div style="background:${tCol}44;border-radius:3px;text-align:center;color:${tCol};padding:2px;${border}">${s.trans}</div>`;
+    const ww = s.wind; const wCol = ww<5?'#22C55E':ww<10?'#EAB308':ww<15?'#F97316':'#EF4444';
+    hg += `<div style="background:${wCol}44;border-radius:3px;text-align:center;color:${wCol};padding:2px;${border}">${Math.round(ww)}</div>`;
+    const hh = s.humidity; const hCol = hh<60?'#22C55E':hh<75?'#EAB308':hh<85?'#F97316':'#EF4444';
+    hg += `<div style="background:${hCol}44;border-radius:3px;text-align:center;color:${hCol};padding:2px;${border}">${hh}%</div>`;
+    const mCol = s.moonAlt<0?'#22C55E':s.moonIllum<30?'#EAB308':'#EF4444';
+    hg += `<div style="background:${mCol}44;border-radius:3px;text-align:center;color:${mCol};padding:2px;${border}">${s.moonAlt<0?'↓':'↑'}${Math.round(s.moonIllum)}%</div>`;
+  });
+  hg += '</div>';
+  document.getElementById('hourlyGrid').innerHTML = hg;
+
+  // ── Top Targets with filter ──
+  const allTargets = CATALOG.map(c => {
+    const pos = equatorialToHorizontal(c.ra, c.dec, loc.lat, loc.lon, tonight.twi.astroDusk);
+    return { ...c, alt: pos.alt, az: pos.az };
+  }).filter(t => t.alt > 0).sort((a,b) => b.alt - a.alt);
+  // Filter chips
+  const typeSet = new Set(allTargets.map(t=>t.type));
+  const filters = ['All', ...Object.keys(TYPES).filter(k=>typeSet.has(k))];
+  document.getElementById('targetFilters').innerHTML = filters.map(f => {
+    const active = f === activeFilter;
+    const label = f === 'All' ? 'All' : (TYPE_ICONS[f]||'') + ' ' + TYPES[f];
+    return `<button onclick="activeFilter='${f}';renderAll()" style="padding:3px 8px;border-radius:12px;border:1px solid ${active?'#06B6D4':'rgba(255,255,255,0.15)'};background:${active?'rgba(6,182,212,0.2)':'rgba(255,255,255,0.05)'};color:${active?'#06B6D4':'#94A3B8'};font-size:9px;cursor:pointer">${label}</button>`;
+  }).join('');
+  const tgt = (activeFilter === 'All' ? allTargets : allTargets.filter(t=>t.type===activeFilter)).slice(0, 12);
+  document.getElementById('targetsList').innerHTML = tgt.length ? tgt.map(t => {
+    const ac = t.alt>45?'#22C55E':t.alt>20?'#2DD4BF':'#EAB308';
+    const imgEl = `<div style="position:relative;width:36px;height:36px;flex-shrink:0;margin-right:8px"><img data-catid="${t.id}" src="" style="width:36px;height:36px;border-radius:4px;object-fit:cover;position:absolute;display:none" onload="this.style.display='block';this.nextElementSibling.style.display='none'" onerror="this.style.display='none'"><div style="width:36px;height:36px;border-radius:4px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:14px">${TYPE_ICONS[t.type]||'\u2B50'}</div></div>`;
+    return `<div style="display:flex;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.05)">${imgEl}<div style="flex:1;min-width:0"><div style="display:flex;align-items:baseline;gap:6px"><span style="color:#06B6D4;font-weight:600;font-size:11px">${t.id}</span><span style="color:#E2E8F0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.name}</span></div><div style="font-size:9px;color:#64748B">${TYPES[t.type]||t.type} · ${t.con} · mag ${t.mag}</div></div><div style="text-align:right;margin-left:8px"><div style="color:${ac};font-weight:600;font-size:12px">${Math.round(t.alt)}°</div><div style="font-size:8px;color:#64748B">altitude</div></div></div>`;
+  }).join('') : '<div style="color:#64748B;padding:8px">No targets above horizon</div>';
+
+  // ── Target Visibility Heatmap ──
+  const visTargets = tgt.slice(0, 6);
+  if (visTargets.length && tonight.samples.length) {
+    let vg = '<div style="display:grid;grid-template-columns:80px repeat('+tonight.samples.length+',1fr);gap:1px;font-size:9px">';
+    vg += '<div></div>' + tonight.samples.map(s=>`<div style="text-align:center;color:#64748B">${fmtH(s.time)}</div>`).join('');
+    visTargets.forEach(t => {
+      vg += `<div style="padding:2px;color:#06B6D4;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.id}</div>`;
+      tonight.samples.forEach(s => {
+        const pos = equatorialToHorizontal(t.ra, t.dec, loc.lat, loc.lon, s.time);
+        const a = Math.round(pos.alt);
+        const col = a>45?'#22C55E':a>20?'#2DD4BF':a>0?'#3B82F6':'#1e293b';
+        vg += `<div style="background:${col}33;border-radius:2px;text-align:center;color:${a>0?col:'#475569'};padding:1px">${a>0?a:'—'}</div>`;
+      });
+    });
+    vg += '</div>';
+    document.getElementById('visibilityGrid').innerHTML = vg;
+  }
+
+  // Load Wikipedia thumbnails for target images (async, non-blocking)
+  loadTargetImages();
+}
+
+function renderBreakdown(night) {
+  const s = night.samples;
+  if (!s.length) return;
+  const avgCloud = s.reduce((a,x)=>a+x.cloud,0)/s.length;
+  const avgSeeing = s.reduce((a,x)=>a+x.seeing,0)/s.length;
+  const avgTrans = s.reduce((a,x)=>a+x.trans,0)/s.length;
+  const avgWind = s.reduce((a,x)=>a+x.wind,0)/s.length;
+  const avgHumid = s.reduce((a,x)=>a+x.humidity,0)/s.length;
+  const moonAvg = night.moon;
+  const cloudPts = Math.max(0,100-avgCloud)/100*40;
+  let transPts = (avgTrans/5)*20;
+  if(avgHumid>=90)transPts*=0.5;else if(avgHumid>=85)transPts*=0.7;else if(avgHumid>=75)transPts*=0.85;
+  const seePts = (avgSeeing/5)*15;
+  const moonPts = moonAvg.alt<0?10:10*(1-moonAvg.illum/100);
+  const darkPts = 10;
+  const windPts = avgWind<3?5:avgWind<5?4:avgWind<8?3:avgWind<12?1:0;
+  const items = [
+    {l:'☁ Cloud Cover',v:cloudPts,mx:40,d:Math.round(avgCloud)+'%'},
+    {l:'✦ Transparency',v:transPts,mx:20,d:(avgTrans).toFixed(1)+'/5'},
+    {l:'◎ Seeing',v:seePts,mx:15,d:(avgSeeing).toFixed(1)+'/5'},
+    {l:'◐ Moon',v:moonPts,mx:10,d:moonAvg.illum+'% illum'},
+    {l:'◑ Darkness',v:darkPts,mx:10,d:'Astro dark'},
+    {l:'≈ Wind',v:windPts,mx:5,d:avgWind.toFixed(1)+' m/s'},
+  ];
+  let html = items.map(it=>`<div style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:2px"><span>${it.l}</span><span style="color:#94A3B8">${Math.round(it.v)}/${it.mx} <span style="font-size:8px">${it.d}</span></span></div><div style="height:4px;background:rgba(255,255,255,0.1);border-radius:2px"><div style="height:100%;width:${(it.v/it.mx*100).toFixed(1)}%;background:${ratingColor(scoreToRating(night.avgScore))};border-radius:2px"></div></div></div>`).join('');
+  if (s.some(x=>x.precip)) html += '<div style="color:#EF4444;font-size:10px;margin-top:6px">⚠ Precipitation detected</div>';
+  if (avgHumid >= 75) html += `<div style="color:#2DD4BF;font-size:10px;margin-top:4px">💧 High humidity: ${Math.round(avgHumid)}%</div>`;
+  if (avgCloud >= 70) html += `<div style="color:#F97316;font-size:10px;margin-top:4px">☁ Heavy cloud penalty active</div>`;
+  document.getElementById('breakdownContent').innerHTML = html;
+}
+
+// ═══════════ EVENT HANDLERS ═══════════
+
+document.getElementById('btnSearch').addEventListener('click', async () => {
+  const q = document.getElementById('locationInput').value.trim();
+  if (!q) return;
+  const dd = document.getElementById('locationDropdown');
+  dd.innerHTML = '<div style="padding:8px;color:#64748B">Searching...</div>';
+  dd.classList.add('open');
+  const results = await geocode(q);
+  if (!results.length) { dd.innerHTML = '<div style="padding:8px;color:#EF4444">No results</div>'; return; }
+  dd.innerHTML = results.map(r => `<div class="location-dropdown-item" data-lat="${r.lat}" data-lon="${r.lon}" data-name="${r.display_name.split(',').slice(0,2).join(',')}">${r.display_name.split(',').slice(0,3).join(',')}</div>`).join('');
+  dd.querySelectorAll('.location-dropdown-item').forEach(el => {
+    el.addEventListener('click', () => {
+      loc = { lat: parseFloat(el.dataset.lat), lon: parseFloat(el.dataset.lon), name: el.dataset.name };
+      document.getElementById('headerLocation').textContent = loc.name;
+      document.getElementById('locationInput').value = loc.name;
+      dd.classList.remove('open');
+      localStorage.setItem('astroLoc', JSON.stringify(loc));
+      loadAll(loc.lat, loc.lon);
+    });
+  });
+});
+
+document.getElementById('locationInput').addEventListener('keypress', e => {
+  if (e.key === 'Enter') document.getElementById('btnSearch').click();
+});
+
+document.getElementById('btnGPS').addEventListener('click', () => {
+  if (!navigator.geolocation) return alert('Geolocation not supported');
+  navigator.geolocation.getCurrentPosition(p => {
+    loc = { lat: p.coords.latitude, lon: p.coords.longitude, name: `${p.coords.latitude.toFixed(2)}, ${p.coords.longitude.toFixed(2)}` };
+    document.getElementById('headerLocation').textContent = loc.name;
+    document.getElementById('locationInput').value = loc.name;
+    localStorage.setItem('astroLoc', JSON.stringify(loc));
+    loadAll(loc.lat, loc.lon);
+  }, err => alert('Location error: ' + err.message));
+});
+
+// ── Init ──
+const saved = localStorage.getItem('astroLoc');
+if (saved) {
+  loc = JSON.parse(saved);
+  document.getElementById('headerLocation').textContent = loc.name;
+  document.getElementById('locationInput').value = loc.name;
+  loadAll(loc.lat, loc.lon);
+} else {
+  // Default: London
+  loc = { lat: 51.5, lon: -0.12, name: 'London' };
+  document.getElementById('headerLocation').textContent = 'London';
+  loadAll(51.5, -0.12);
+}
+    </script>
+</body>
+</html>
